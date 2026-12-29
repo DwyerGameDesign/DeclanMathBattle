@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Declan's Boss Battles</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+
+<div id="weapon" role="img" hidden></div>
+<div id="bossbar" hidden>
+  <div id="bossname">Skarrowmaw</div>
+  <div id="bars"></div>
+</div>
+<button id="mute" aria-label="Sound on or off"></button>
+
+<div id="title" class="screen">
+  <h1><span>Declan</span> vs. <b id="vs">the Storm Dragon</b></h1>
+  <div id="picker"><button id="prev" aria-label="Earlier boss">‹</button><b id="num">Boss 1</b><button id="next" aria-label="Later boss">›</button></div>
+  <div class="shelf" hidden></div>
+  <button id="start" class="big" disabled>Loading</button>
+</div>
+
+<div id="banner" hidden></div>
+
+<div id="panel" hidden>
+  <div id="hint" hidden></div>
+  <div id="row">
+    <div id="mega" aria-label="Mega power"></div>
+    <div id="question" aria-live="polite"></div>
+  </div>
+  <div id="choices"></div>
+</div>
+
+<div id="win" class="screen" hidden>
+  <h2 id="lootname"></h2>
+  <p id="score"></p>
+  <button id="again" class="big">Next boss</button>
+  <div class="shelf" hidden></div>
+  <p id="tricky"></p>
+</div>
+
+<script src="vendor/pixi.min.js"></script>
+<script src="js/math.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/art.js"></script>
+<script src="js/bosses.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
