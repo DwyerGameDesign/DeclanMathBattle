@@ -1,6 +1,6 @@
 // All sound is synthesized here, so there are no audio files.
 const Sound = (() => {
-  let ac, out, music, noiseBuf, step = 0, nextT = 0, level = -1, key = 0, bpm = 138, voice = 1, muted = false;
+  let ac, out, music, noiseBuf, step = 0, nextT = 0, level = -1, key = 0, bpm = 138, voice = 1, muted = false, rush = 0;
   try { muted = localStorage.muted === '1'; } catch {}
   const mtof = m => 440 * 2 ** ((m - 69) / 12);
   function init() {
@@ -44,7 +44,7 @@ const Sound = (() => {
       if (bass[i]) tone('sawtooth', mk(bass[i]), mk(bass[i]), .2, .34, t, music);
       if (level > 0) tone('square', mk(arp[i]), mk(arp[i]), .13, .09, t, music);
       if (level > 1 && lead[i]) tone('triangle', mk(lead[i]), mk(lead[i]), .4, .5, t, music);
-      step++; nextT += 60 / bpm / 2;
+      step++; nextT += 60 / (bpm + rush) / 2;
     }
   }
   const chord = (notes, gap, type = 'triangle', v = .3, d = .5) => notes.forEach((n, i) => tone(type, mtof(n), mtof(n), d, v, i * gap));
@@ -53,6 +53,15 @@ const Sound = (() => {
     toggle() { muted = !muted; try { localStorage.muted = muted ? '1' : '0'; } catch {} if (out) out.gain.value = muted ? 0 : .8; },
     music(l) { level = l; },
     tune(k, v) { key = k; voice = v; bpm = 138 + k * 2; },
+    rage(v) { rush = v; },
+    alarm() { [0, .16, .32].forEach(a => { tone('square', 880, 660, .12, .16, a); tone('sawtooth', 220, 165, .13, .2, a); }); },
+    tick() { tone('square', 1100, 900, .05, .12); },
+    jump() { tone('triangle', 260, 900, .28, .4); noise('bandpass', 600, 2400, .2, .3); },
+    hurt() { tone('sawtooth', 420, 70, .4, .35); tone('sine', 160, 36, .5, 1); noise('lowpass', 1800, 160, .4, .9); },
+    chomp() { noise('bandpass', 1500, 500, .09, .8); tone('square', 190, 90, .07, .15); },
+    ko() { [67, 62, 58, 50].forEach((n, i) => tone('triangle', mtof(n), mtof(n) * .97, .45, .4, i * .24)); },
+    revive() { chord([62, 66, 69, 74, 78, 81, 86, 90], .07, 'sine', .35, .6); },
+    beat() { tone('sine', 70, 40, .14, .8); tone('sine', 60, 36, .16, .6, .17); },
     tap() { tone('triangle', 520, 760, .08, .3); },
     count(n) { const f = mtof(60 + [0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28,29,31,33][n - 1 | 0]); tone('triangle', f, f, .25, .4); },
     good() { chord([74, 78, 81, 86], .05, 'triangle', .3, .35); },

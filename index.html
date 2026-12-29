@@ -10,6 +10,11 @@
 <div id="stage" aria-hidden="true"></div>
 
 <div id="weapon" role="img" hidden></div>
+<div id="danger" hidden></div>
+<div id="hud" hidden>
+  <div id="hearts" role="img"></div>
+  <div id="food"></div>
+</div>
 <div id="bossbar" hidden>
   <div id="bossname">Skarrowmaw</div>
   <div id="bars"></div>
@@ -29,9 +34,17 @@
   <div id="hint" hidden></div>
   <div id="row">
     <div id="mega" aria-label="Mega power"></div>
+    <div id="move" hidden></div>
     <div id="question" aria-live="polite"></div>
   </div>
+  <div id="timer" hidden><i></i></div>
   <div id="choices"></div>
+</div>
+
+<div id="lose" class="screen" hidden>
+  <h2>So close!</h2>
+  <p id="losetext"></p>
+  <button id="retry" class="big">Try again</button>
 </div>
 
 <div id="win" class="screen" hidden>

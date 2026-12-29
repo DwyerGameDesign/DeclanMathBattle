@@ -164,7 +164,7 @@ const Bosses = (() => {
       const lift = s.type === 'crab' ? 35 : s.type === 'colossus' ? 20 : 0, dr = mid ? DROOP[[0, 2, 1][i]] : N === 2 ? DROOP[[0, 2][i]] : DROOP[i];
       return { H, i, c, box, jaw, eye, eyeG, maw, pts, res, chain, tints, back: [bb[0], bb[1] + lift], front: FRONT, base: [lerp(wide[0], wide[1], order), wide[2]], bow: s.type === 'hydra' ? 50 + 90 * order : -40 + 200 * order, droop: dr, size: s.size, x: bb[0], y: bb[1], kx: 0, ky: 0, kvx: 0, kvy: 0, active: 0, ko: 0, open: .1, charge: 0, frost: 0, hp: 0, max: 0 };
     });
-    const hp = { 2: 6, 3: 4, 4: 3 }[N]; heads.forEach(h => { h.hp = h.max = hp; });
+    const hp = { 2: 5, 3: 4, 4: 3 }[N]; heads.forEach(h => { h.hp = h.max = hp; });
     return { ...s, root, heads, core, gemArt,
       update(t, finale) { const br = Math.sin(t * 1.5); body.scale.set(1 + br * .008, 1 + br * .014); body.y = 520 + Math.sin(t * .9) * float; const p = Math.sin(t * (3 + finale * 5)); glow.alpha = .3 + finale * .5 + p * .15; core.scale.set(cs * (1 + finale * .25 + p * .03)); core.y = 475 + Math.sin(t * .9) * float; if (eyed) { core.x = 1016 + Math.sin(t * .7) * 5; core.scale.y *= t % 4.3 < .13 ? .15 : 1; } bits.forEach(f => f(t)); },
       destroy() { root.destroy({ children: true }); made.forEach(p => p.tex.destroy(true)); } };

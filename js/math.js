@@ -10,7 +10,8 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0,
 
 const Quiz = {
   skill: 2,
-  reset() { this.recent = []; this.retry = []; this.turn = 0; this.right = 0; this.tricky = new Set(); },
+  limit: 11, // seconds to answer a boss attack; it stretches after a miss and shrinks after fast answers
+  reset() { this.asked = 0; this.recent = []; this.retry = []; this.turn = 0; this.right = 0; this.tricky = new Set(); },
   make([op, lo, hi]) {
     if (op === 'mix') op = Math.random() < .5 ? 'add' : 'sub';
     const top = rnd(lo, op === 'sub' ? Math.min(hi, 14 + this.skill) : hi);
@@ -26,7 +27,15 @@ const Quiz = {
     this.recent.push(q.text); if (this.recent.length > 8) this.recent.shift();
     return q;
   },
-  missed(q) { this.tricky.add(q.text); this.retry.push({ q, at: this.turn + 3 }); },
+  // Smaller, faster facts for blocking and dodging. Missed ones come back later as attack questions, where there is counting help.
+  quick(part) {
+    let q, n = 0; const top = Math.min(16, 8 + this.skill + part);
+    do q = this.make([part ? 'mix' : 'add', 5, top]); while (this.recent.includes(q.text) && ++n < 30);
+    this.recent.push(q.text); if (this.recent.length > 8) this.recent.shift();
+    return q;
+  },
+  pace(d) { this.limit = Math.max(6, Math.min(20, this.limit + d)); },
+  missed(q) { this.tricky.add(q.text); this.retry.push({ q, at: this.turn + 2 }); },
   options(q) {
     // Wrong answers are near misses, plus the "used the wrong sign" answer when it is close.
     const near = [q.ans - 1, q.ans + 1, q.ans - 2, q.ans + 2];
