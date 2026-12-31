@@ -13,21 +13,24 @@ const Bosses = (() => {
     Shadow: { h: 292, s: .4, kind: 2, glow: '#ff7ae0' }, Sand: { h: 40, s: .6, kind: 0, glow: '#ffd36b' }, Ruby: { h: 344, s: .6, kind: 0, glow: '#ff6f91' }, Coral: { h: 4, s: .55, kind: 1, glow: '#ffb09a' }, Jade: { h: 150, s: .5, kind: 2, glow: '#7dffc0' },
   };
   const ELS = Object.keys(EL);
-  const PLANS = { hydra: ['Dragon', 'Serpent', 'Hydra'], colossus: ['Colossus', 'Giant', 'Titan'], kraken: ['Lurker', 'Tentacle Beast', 'Deep One'], crab: ['Crusher', 'Shellback', 'Pincer King'], wraith: ['Wraith', 'Phantom', 'Mask Keeper'] };
+  const PLANS = { hydra: ['Dragon', 'Serpent', 'Hydra'], colossus: ['Colossus', 'Giant', 'Titan'], kraken: ['Lurker', 'Tentacle Beast', 'Deep One'], crab: ['Crusher', 'Shellback', 'Pincer King'], wraith: ['Wraith', 'Phantom', 'Mask Keeper'],
+    cyclops: ['Cyclops'], drake: ['Mega Dragon'], spider: ['Giant Spider', 'Spider Queen'], cobra: ['King Cobra'], robot: ['Mega Robot', 'War Machine'], yeti: ['Yeti', 'Snow Beast'] };
   const A = ['Grum', 'Skar', 'Vor', 'Thra', 'Krag', 'Zur', 'Bram', 'Gnar', 'Ob', 'Drav', 'Quill', 'Fen', 'Hex', 'Rok', 'Tusk', 'Blor', 'Yig', 'Wump'], M = ['a', 'o', 'i', 'u', 'e', 'oo'], Z = ['gor', 'maw', 'thrax', 'dun', 'nok', 'zul', 'gash', 'morn', 'drith', 'bax', 'vex', 'gloom', 'snarl', 'bonk'];
 
-  function plan(n) { // every body type appears once in each group of five
-    const order = b => { const l = ['colossus', 'kraken', 'crab', 'wraith', 'hydra']; if (b > 0) { const r = rng(b * 311); for (let i = 4; i > 0; i--) { const j = r() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } } return l; };
-    const b = (n - 2) / 5 | 0, l = order(b); if (b > 0 && order(b - 1)[4] === l[0]) l.push(l.shift()); return l[(n - 2) % 5];
+  // Groups of eleven, every body type once. One-headed giants (js/giants.js) take turns with the many-limbed bosses.
+  const FIRST = ['cyclops', 'drake', 'spider', 'kraken', 'robot', 'cobra', 'crab', 'yeti', 'wraith', 'colossus', 'hydra'], CROWDS = ['colossus', 'kraken', 'crab', 'wraith', 'hydra'];
+  function plan(n) {
+    const order = b => { if (!b) return FIRST; const r = rng(b * 311), mix = a => { const l = a.slice(); for (let i = l.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; }, G = mix(Giants.types), C = mix(CROWDS); return G.flatMap((g, i) => C[i] ? [g, C[i]] : [g]); };
+    const b = (n - 2) / 11 | 0, l = order(b).slice(); if (b > 0 && order(b - 1)[10] === l[0]) [l[0], l[2]] = [l[2], l[0]]; return l[(n - 2) % 11];
   }
   function part(el, r, horn) { const E = EL[el], css = E.glow || hex(E.h, .9, .6); return { el, kind: E.kind, css, color: num(css), hot: E.kind === 2 ? 0xffffff : num(hex(E.h + 25, .9, .84)), ramp: ramp(E.h, E.s), horn: r ? ramp(E.h + 40 + r() * 200, .35 + r() * .35, 4, .22, .84) : horn, hornKind: r ? r() * 6 | 0 : 0, skull: r ? r() * 3 | 0 : 0 }; }
   function spec(n) {
     if (n <= 1) return { n: 1, type: 'hydra', name: 'Skarrowmaw', title: 'the Storm Dragon', parts: Art.HEADS.map((H, i) => ({ ...H, kind: i, hornKind: i, skull: 0 })), body: ['#131d2b', '#1f2d40', '#31435a', '#4b5f76', '#72869a', '#a9b9bf'], trim: ['#0e2230', '#153544', '#1d4a58', '#2c6a72', '#4a8f8c', '#7fb8a4'],
       belly: ['#5d4d48', '#957a5f', '#c9a878', '#ecd3a0'], core: ['#c4386f', '#ef5f86', '#ff9aa0', '#ffe3cf'], coreColor: 0xff5f8a, hue: 0, wing: 'bat', pitch: 1, key: 0, size: 1, seed: 7 };
     const r = rng(n * 7919), any = a => a[r() * a.length | 0], type = plan(n), els = ELS.slice(); for (let i = els.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [els[i], els[j]] = [els[j], els[i]]; }
-    const count = { hydra: 2 + (r() * 2 | 0), colossus: 3, kraken: 3 + (r() * 2 | 0), crab: 2 + (r() * 2 | 0), wraith: 2 + (r() * 2 | 0) }[type], E = EL[els[0]], bodyHue = E.h + 160 + r() * 60, ch = r() * 360, bright = type === 'kraken' || type === 'crab';
-    return { n, type, name: any(A) + any(M) + any(Z), title: `the ${els[0]} ${any(PLANS[type])}`, parts: els.slice(0, count).map(e => part(e, r)), body: ramp(bright ? E.h + 20 : bodyHue, bright ? E.s * .8 : .12 + r() * .25, 6, .1, .72), trim: ramp(E.h + (r() < .5 ? 180 : 40), .4, 6, .12, .66),
-      belly: ramp(ch + 60, .3 + r() * .3, 4, .34, .82), core: ramp(ch, .75, 4, .5, .92), coreColor: num(hex(ch, .9, .66)), hue: [35, 75, 110, 150, 190, -40, -75][(n * 3) % 7] + r() * 20, wing: any(['bat', 'none', 'feather', 'bat']), pitch: .72 + r() * .5, key: (r() * 10 | 0) - 5, size: .92 + r() * .16, seed: n * 131 + 5 };
+    const count = { hydra: 2 + (r() * 2 | 0), colossus: 3, kraken: 3 + (r() * 2 | 0), crab: 2 + (r() * 2 | 0), wraith: 2 + (r() * 2 | 0) }[type] || 3, giant = Giants.types.includes(type), E = EL[els[0]], bodyHue = E.h + 160 + r() * 60, ch = r() * 360, bright = type === 'kraken' || type === 'crab';
+    return { n, type, name: any(A) + any(M) + any(Z), title: `the ${els[0]} ${any(PLANS[type])}`, parts: els.slice(0, count).map(e => part(e, r)), body: type === 'yeti' ? ramp(E.h, E.s * .5, 6, .3, .96) : type === 'robot' ? ramp(E.h, E.s * .4, 6, .14, .8) : giant ? ramp(E.h, E.s * .95, 6, .11, type === 'spider' ? .58 : .74) : ramp(bright ? E.h + 20 : bodyHue, bright ? E.s * .8 : .12 + r() * .25, 6, .1, .72), trim: ramp(E.h + (r() < .5 ? 180 : 40), .4, 6, .12, .66),
+      belly: ramp(ch + 60, .3 + r() * .3, 4, .34, .82), core: ramp(ch, .75, 4, .5, .92), coreColor: num(hex(ch, .9, .66)), hue: [35, 75, 110, 150, 190, -40, -75][(n * 3) % 7] + r() * 20, wing: type === 'drake' ? 'bat' : any(['bat', 'none', 'feather', 'bat']), pitch: .72 + r() * .5, key: (r() * 10 | 0) - 5, size: .92 + r() * .16, seed: n * 131 + 5 };
   }
 
   /* ---------- parts: things he fights one at a time. All face left, eye near -72,-42 ---------- */
@@ -140,6 +143,7 @@ const Bosses = (() => {
   const FRONT = [735, 300], BACKS = { 2: [[850, 200], [1240, 175]], 3: [[820, 215], [1040, 120], [1270, 200]], 4: [[790, 240], [950, 115], [1175, 110], [1345, 225]] }, DROOP = [[800, 500], [740, 610], [1440, 560], [1400, 640]];
   function build(n) {
     const s = spec(n), made = [], keep = p => { made.push(p); return p; }, add = (p, c, x = 0, y = 0) => { c.position.set(x, y); p.addChild(c); return c; }; reseed(s.seed);
+    if (Giants.types.includes(s.type)) { const gemArt = keep(gem(s)), G = Giants.build(s, { keep, wing, gemArt }); return { ...s, ...G, gemArt, destroy() { G.root.destroy({ children: true }); made.forEach(p => p.tex.destroy(true)); } }; }
     const root = new PIXI.Container(), back = add(root, new PIXI.Container()), limbs = new PIXI.Container(), bits = []; limbs.sortableChildren = true;
     const front = s.type === 'crab' || s.type === 'wraith', N = s.parts.length;
     if (s.type === 'hydra' && s.wing !== 'none') { const w = keep(wing(s)); [-1, 1].forEach(k => { const c = add(back, S(w), k < 0 ? 960 : 1150, 420); bits.push(t => { c.rotation = k * (Math.sin(t * 1.25) * .1 - .05); c.scale.set(k, 1 + Math.sin(t * 1.25 + .6) * .05); }); }); }
@@ -165,7 +169,7 @@ const Bosses = (() => {
       return { H, i, c, box, jaw, eye, eyeG, maw, pts, res, chain, tints, back: [bb[0], bb[1] + lift], front: FRONT, base: [lerp(wide[0], wide[1], order), wide[2]], bow: s.type === 'hydra' ? 50 + 90 * order : -40 + 200 * order, droop: dr, size: s.size, x: bb[0], y: bb[1], kx: 0, ky: 0, kvx: 0, kvy: 0, active: 0, ko: 0, open: .1, charge: 0, frost: 0, hp: 0, max: 0 };
     });
     const hp = { 2: 5, 3: 4, 4: 3 }[N]; heads.forEach(h => { h.hp = h.max = hp; });
-    return { ...s, root, heads, core, gemArt,
+    return { ...s, root, heads, rigs: heads, core, gemArt,
       update(t, finale) { const br = Math.sin(t * 1.5); body.scale.set(1 + br * .008, 1 + br * .014); body.y = 520 + Math.sin(t * .9) * float; const p = Math.sin(t * (3 + finale * 5)); glow.alpha = .3 + finale * .5 + p * .15; core.scale.set(cs * (1 + finale * .25 + p * .03)); core.y = 475 + Math.sin(t * .9) * float; if (eyed) { core.x = 1016 + Math.sin(t * .7) * 5; core.scale.y *= t % 4.3 < .13 ? .15 : 1; } bits.forEach(f => f(t)); },
       destroy() { root.destroy({ children: true }); made.forEach(p => p.tex.destroy(true)); } };
   }

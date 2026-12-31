@@ -35,7 +35,7 @@ function loadBoss(n) {
   if (B) B.destroy(); B = Bosses.build(n); boss.addChild(B.root); heads = B.heads; heart = B.core;
   if (B.hue !== hueNow) { hueNow = B.hue; [T.sky, T.spire, ...T.clouds].forEach(p => Art.rehue(p, hueNow)); } Sound.tune(B.key, B.pitch);
   prizeGem.texture = B.gemArt.tex; $('bossname').textContent = B.name;
-  $('bars').innerHTML = heads.map(h => `<div class="bar" style="--c:${h.H.css}"><i></i></div>`).join(''); drawBars();
+  $('bars').innerHTML = (B.solo ? heads.slice(0, 1) : heads).map(h => `<div class="bar" style="--c:${h.H.css}"><i></i></div>`).join(''); drawBars();
 }
 function placeHead(h, t, dt) {
   const p = h.i * 2.1, a = h.active, k = h.ko, b = h.back, d = h.droop, FRONT = h.front;
@@ -45,10 +45,10 @@ function placeHead(h, t, dt) {
   h.y = lerp(lerp(b[1], FRONT[1], a), d[1], k) + Math.sin(t * 1.7 + p) * 15 * live + h.ky;
   if (h.lk) { h.x = lerp(h.x, h.lx, h.lk); h.y = lerp(h.y, h.ly, h.lk); }
   h.box.position.set(h.x, h.y); h.box.rotation = Math.sin(t * 1.3 + p) * .06 * live - h.kx * .0016 - k * .35 + h.open * .12; h.box.scale.set(lerp(.86, 1.08, a) * h.size);
-  h.jaw.rotation = -h.open * .55; h.c.zIndex = k > .5 ? -1 : a * 5 + (h.i === 1 ? 0 : 1);
+  if (h.drop) h.jaw.y = h.jy + h.open * h.drop; else h.jaw.rotation = -h.open * .55 * (h.swing || 1); h.c.zIndex = k > .5 ? -1 : a * 5 + (h.i === 1 ? 0 : 1);
   h.maw.alpha = h.charge * (.75 + Math.sin(t * 18) * .2); h.maw.scale.set(1 + h.charge * 1.4);
   h.eye.visible = h.eyeG.visible = k < .5 && ((t * .9 + p) % 4 > .12); h.eyeG.alpha = .6 + Math.sin(t * 5 + p) * .2;
-  const O = h.base, ex = h.x + 18, ey = h.y + 6, c1 = [O[0] + h.bow, O[1] - lerp(150, 210, k)], c2 = [ex + 215 - 60 * k, ey - 20 - 150 * k], n = h.pts.length - 1;
+  const O = h.base, ex = h.x + 18, ey = h.y + 6, c1 = [O[0] + h.bow, O[1] - lerp(150, 210, k)], c2 = h.arc ? [ex + h.arc[0], ey + h.arc[1] * (1 - k)] : [ex + 215 - 60 * k, ey - 20 - 150 * k], n = h.pts.length - 1;
   h.pts.forEach((q, j) => { const u = j / n, v = 1 - u, w = Math.sin(t * 2.4 - u * 5 + p) * 9 * Math.sin(u * Math.PI) * live;
     q.set((v * v * v * O[0] + 3 * v * v * u * c1[0] + 3 * v * u * u * c2[0] + u * u * u * ex) * h.res, (v * v * v * O[1] + 3 * v * v * u * c1[1] + 3 * v * u * u * c2[1] + u * u * u * ey + w) * h.res); });
   h.chain.forEach((c, i) => { const q = h.pts[c.at], z = h.pts[Math.max(0, c.at - 1)]; c.position.set(q.x, q.y + (c.wisp ? Math.sin(t * 3 + i) * 12 : 0)); c.rotation = Math.atan2(q.y - z.y, q.x - z.x) + (i % 2 ? .3 : 0); c.scale.set(c.size); c.alpha = c.wisp ? .5 * (1 - k) : 1; });
@@ -106,7 +106,7 @@ function frame(real) {
   B.update(time, finale); if (clock) clock(dt);
   if (hp === 1 && running && !fallen) { beatT -= dt; if (beatT < 0) { beatT = 1; Sound.beat(); } }
   if (rage) { stormT -= dt; if (stormT < 0) { stormT = rand(4, 8); flash(.14, 0xffd0d0); const x = rand(700, 1500); bolt(x, -300, x + rand(-150, 150), 640, 0xffb0a0, 8); Sound.zap(); } }
-  heads.forEach(h => { placeHead(h, time, dt); const c = shade(h); if (h.last !== c) { h.last = c; h.tints.forEach(s => s.tint = c); }
+  B.rigs.forEach(h => { placeHead(h, time, dt); const c = shade(h); if (h.last !== c) { h.last = c; h.tints.forEach(s => s.tint = c); }
     if (h.charge > .2 && Math.random() < .5) { const a = rand(0, TAU), m = mouth(h); spark(m[0] + Math.cos(a) * 90, m[1] + Math.sin(a) * 90, { vx: -Math.cos(a) * 200, vy: -Math.sin(a) * 200, life: .42, size: .22, color: h.H.color, drag: 0 }); } });
   if (prize.visible) { prize.y = 290 + Math.sin(time * 2) * 12; prize.rotation = Math.sin(time * 1.3) * .08; }
   hero.scale.set(1.2 * (1 + H.duck * .12), 1.2 * (1 - H.duck * .45));
@@ -121,7 +121,7 @@ function frame(real) {
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; if (p.life <= 0) { p.s.visible = false; pool.push(p.s); parts.splice(i, 1); continue; }
     const d = Math.exp(-p.drag * dt); p.vx *= d; p.vy = p.vy * d + p.g * dt; p.s.x += p.vx * dt; p.s.y += p.vy * dt; const k = p.life / p.max; p.size += p.grow * dt; p.s.scale.set(p.size * (p.grow ? 1 : k), p.size * (p.dab ? .6 : 1) * (p.grow ? 1 : k)); p.s.alpha = p.a * Math.min(1, k * 2); if (p.dab) p.s.rotation = Math.atan2(p.vy, p.vx); }
 }
-const mouth = h => [h.x - 155 * h.box.scale.x, h.y + 28];
+const mouth = h => h.mouth ? [h.x + h.mouth[0] * h.box.scale.x, h.y + h.mouth[1] * h.box.scale.x] : [h.x - 155 * h.box.scale.x, h.y + 28];
 
 /* ---------- moves ---------- */
 let finale = 0, idle = false, shotT = 2, clock = null, rage = false, stormT = 3, beatT = 0;
@@ -136,7 +136,7 @@ function slashAt(x, y, rot, size) { const s = add(fx, S(T.slash), x, y); s.blend
 // Mega finisher: leap in and slash with the weapon itself
 async function leapAttack(h, hits) {
   const mega = true;
-  Sound.whoosh(); H.air = 1; const tx = h.x - 210, ty = h.y + 100; zoomTo = 1.07;
+  Sound.whoosh(); H.air = 1; const tx = B.solo ? Math.min(h.x - 210, mouth(h)[0] - 60) : h.x - 210, ty = h.y + 100; zoomTo = 1.07;
   await tween(.36, t => { hero.x = lerp(HOME[0], tx, t); hero.y = lerp(HOME[1], ty, t) - Math.sin(t * Math.PI) * 130; H.sword = lerp(-.9, -2.7, t); if (Math.random() < .8) spark(hero.x - 20, hero.y - 60, { life: .4, size: .5, color: 0x8fefff }); });
   const cuts = mega ? 3 : 1;
   for (let i = 0; i < cuts; i++) { Sound.slash(); slashAt(h.x - 110, h.y + 10, [-.5, .8, -.1][i], mega ? 1.35 : 1); await tween(.09, t => H.sword = lerp(-2.7, .9, t), lin);
@@ -202,7 +202,7 @@ async function attack(h, el, mega) {
 
 // While he thinks about an attack the boss peppers the cliff edge. These never touch him; the real attacks are in DEFENSE.
 async function shoot() {
-  const h = any(heads.filter(h => h.ko < .1)); if (!h) return; const to = [rand(520, 575), rand(660, 720)];
+  const h = any(heads.filter(h => h.ko < .1 && (!B.solo || h.H === B.rigs[0].H))); if (!h) return; const to = [rand(520, 575), rand(660, 720)];
   await tween(.35, t => h.open = lerp(.1, .85, t)); Sound.spit(); const a = mouth(h), ball = orb(a, h.H, 1.5);
   tween(.4, t => h.open = lerp(.85, .1, t)); await tween(.75, t => { ball.position.set(lerp(a[0], to[0], t), lerp(a[1], to[1], t) - Math.sin(t * Math.PI) * 40); trail(ball, h.H); }, lin);
   ball.destroy({ children: true }); Sound.pop(); shake(7); burst(...to, [h.H.color, 0xffffff], 22, 420, .4); rubble(...to);
@@ -276,7 +276,7 @@ async function knockedOut(h) {
     await banner('Get up!', 1.1, 'A fairy came to help', '#ffb0e0'); panel(true); await ask(Quiz.next(0), null); panel(false); frameFx = null;
     Sound.revive(); burst(hero.x, hero.y - 80, [0xffb0e0, 0xffffff, 0xffc83d], 60, 700, .5); tween(.4, t => f.alpha = 1 - t).then(() => f.destroy({ children: true })); hp = 3;
   } else {
-    $('losetext').textContent = `${B.name} has ${heads.filter(q => q.hp > 0).length > 1 ? heads.filter(q => q.hp > 0).length + ' parts' : 'just a little power'} left.`; $('lose').hidden = false; $('hud').hidden = true;
+    $('losetext').textContent = B.solo ? `${B.name} is still standing.` : `${B.name} has ${heads.filter(q => q.hp > 0).length > 1 ? heads.filter(q => q.hp > 0).length + ' parts' : 'just a little power'} left.`; $('lose').hidden = false; $('hud').hidden = true;
     await new Promise(res => $('retry').onclick = res); $('lose').hidden = true; $('hud').hidden = false; $('retry').onclick = null;
     hp = HEARTS; food = ['apple', 'meat']; fairy = true; Quiz.pace(2); if (h) { h.hp = h.max; drawBars(); } Sound.revive();
   }
@@ -332,9 +332,9 @@ const DEFENSE = {
   },
   duck(h) { // the head itself lunges
     h.lx = h.x; h.ly = h.y; h.lk = 0; const s = [h.x, h.y];
-    return { step(u) { const v = Math.min(1, u * 5); h.lk = v; h.lx = lerp(s[0], 890, v) + rand(-1, 1) * u * 9; h.ly = lerp(s[1], 250, v) + rand(-1, 1) * u * 9; h.open = .15 + u * .5; h.charge = u * .5; },
+    return { step(u) { const v = Math.min(1, u * 5); h.lk = v; h.lx = lerp(s[0], 890 + (h.reach ? 60 : 0), v) + rand(-1, 1) * u * 9; h.ly = lerp(s[1], 250 + (h.reach ? 40 : 0), v) + rand(-1, 1) * u * 9; h.open = .15 + u * .5; h.charge = u * .5; },
       async end(ok) {
-        const x = h.lx, y = h.ly, to = ok ? [350, 335] : [520, 470]; h.lk = 1; Sound.roar(1.4); if (ok) tween(.7, t => H.duck = Math.min(1, Math.sin(t * Math.PI) * 1.6), lin);
+        const x = h.lx, y = h.ly, far = h.reach || [0, 0], to = ok ? [350 + far[0], 335 + far[1]] : [520 + far[0], 470 + far[1]]; h.lk = 1; Sound.roar(1.4); if (ok) tween(.7, t => H.duck = Math.min(1, Math.sin(t * Math.PI) * 1.6), lin);
         await tween(.3, t => { h.lx = lerp(x, to[0], t); h.ly = lerp(y, to[1], t); h.open = lerp(.6, 1, t); }, t => t * t); h.open = 0; Sound.chomp(); Sound.hit(false); shake(20); if (ok) await wait(.16); else await hurt(1);
         await tween(.4, t => { h.lk = 1 - t; h.open = .1 * t; }); h.lk = h.charge = 0;
       } };
@@ -388,6 +388,12 @@ async function faint(h) {
   h.charge = 0; Sound.roar(.8); shake(26); for (let i = 0; i < 3; i++) { burst(h.x - rand(-30, 90), h.y + rand(-50, 50), [h.H.color, 0xffffff], 40, 700, .5); await wait(.14); }
   await tween(.95, t => { h.ko = t; h.open = lerp(.9, .25, t); }); shake(20); Sound.hit(true); for (let i = 0; i < 22; i++) spark(h.x + rand(-170, 120), h.y + 60, { vx: rand(-260, 260), vy: rand(-170, -30), life: rand(.6, 1.2), size: rand(.8, 1.7), color: 0x8fb8b0, a: .35, flat: 1 });
 }
+// A one-headed giant switches to a new power partway down its health bar.
+async function powerUp(h, last) {
+  await wait(.3); B.stage(h.i); Sound.charge(); if (!last) banner(`${B.name} has a new power!`, 1.3);
+  frameFx = () => { const a = rand(0, TAU); for (let i = 0; i < 3; i++) spark(h.x + Math.cos(a + i * 2) * 210, h.y + Math.sin(a + i * 2) * 190, { vx: -Math.cos(a + i * 2) * 420, vy: -Math.sin(a + i * 2) * 420, life: .45, size: .5, color: h.H.color, drag: 0, dab: 1 }); };
+  await tween(.9, t => { h.charge = t * .8; h.open = .1 + t * .6; }); frameFx = null; h.charge = 0; flash(.25, h.H.hot); shake(24); burst(h.x, h.y, [h.H.color, 0xffffff], 50, 800, .5);
+}
 
 /* ---------- controls ---------- */
 const ICON = {
@@ -411,7 +417,10 @@ const STARS = 4; let stars = 0;
 const drawStars = () => { $('mega').innerHTML = Array.from({ length: STARS }, (_, i) => ICON.star.replace('<svg', `<svg class="${i < stars ? 'on' : ''}"`)).join(''); $('mega').classList.toggle('full', stars === STARS); };
 const drawMute = () => $('mute').innerHTML = Sound.muted ? ICON.off : ICON.on;
 $('mute').onclick = () => { Sound.toggle(); drawMute(); }; drawMute();
-const drawBars = () => heads.forEach((h, i) => { const b = $('bars').children[i]; b.classList.toggle('on', h.active > 0 && h.hp > 0); b.firstChild.style.transform = `scaleX(${h.hp / h.max})`; });
+const drawBars = () => B.solo ? drawOneBar() : heads.forEach((h, i) => { const b = $('bars').children[i]; b.classList.toggle('on', h.active > 0 && h === heads.find(q => q.hp > 0)); b.firstChild.style.transform = `scaleX(${h.hp / h.max})`; });
+function drawOneBar() { // a giant has a single bar covering all of its stages
+  const b = $('bars').firstChild, sum = k => heads.reduce((n, h) => n + h[k], 0); b.classList.toggle('on', heads[0].active > 0 && sum('hp') > 0); b.firstChild.style.transform = `scaleX(${sum('hp') / sum('max')})`;
+}
 function pick(html) { // show buttons, resolve with the index pressed
   const c = $('choices'); c.innerHTML = html; const born = performance.now();
   return repick(born);
@@ -443,11 +452,11 @@ async function ask(q, attacker) {
 const prize = add(top, new PIXI.Container(), 830, 300), prizeGlow = add(prize, S(T.glow)); prizeGlow.tint = 0xffc83d; prizeGlow.blendMode = 'add'; prizeGlow.scale.set(5); const prizeBox = add(prize, S(T.glow)), prizeGem = prizeBox.art; prizeGem.scale.set(1 / 1.6); prize.visible = false;
 async function fight() {
   if (running) return; running = true; Sound.init(); Quiz.reset(); stars = 0; finale = 0; drawStars(); setRage(false); newHero();
-  heads.forEach(h => { h.hp = h.max; h.ko = h.active = h.charge = h.frost = h.lk = 0; h.open = .1; h.known = false; }); prize.visible = loot.visible = false; $('weapon').hidden = false; boss.alpha = 1; boss.y = 0; boss.visible = true; dawn.alpha = 0; drawBars();
+  heads.forEach(h => { h.hp = h.max; h.ko = h.active = h.charge = h.frost = h.lk = 0; h.open = .1; h.known = false; }); if (B.solo) B.stage(0); prize.visible = loot.visible = false; $('weapon').hidden = false; boss.alpha = 1; boss.y = 0; boss.visible = true; dawn.alpha = 0; drawBars();
   $('title').hidden = $('win').hidden = true; Sound.music(0); zoomTo = 1.12;
-  heads.slice(1).forEach(h => roar(h, .9 + h.i * .15)); roar(heads[0], .8); await banner(B.name, 1.8, B.title); zoomTo = 1; $('bossbar').hidden = $('hud').hidden = false;
+  if (!B.solo) heads.slice(1).forEach(h => roar(h, .9 + h.i * .15)); roar(heads[0], .8); await banner(B.name, 1.8, B.title); zoomTo = 1; $('bossbar').hidden = $('hud').hidden = false;
   for (const h of heads) {
-    const last = h === heads.at(-1); Sound.music(h.i); await tween(.6, t => h.active = t); drawBars(); roar(h, 1 + h.i * .12); if (last) { setRage(true); await banner(`${B.name} is furious!`, 1.3, '', '#ff7a6a'); } else await wait(.6);
+    const last = h === heads.at(-1); Sound.music(h.i); if (B.solo && h.i) await powerUp(h, last); else await tween(.6, t => h.active = t); drawBars(); roar(h, 1 + h.i * .12); if (last) { setRage(true); await banner(`${B.name} is furious!`, 1.3, '', '#ff7a6a'); } else await wait(.6);
     if (h.i) await defend(h); // each new part opens with an attack
     while (h.hp > 0) {
       Quiz.turn++; panel(true); tween(.5, t => h.charge = t * .4); $('question').textContent = '';
@@ -459,7 +468,7 @@ async function fight() {
       // The boss hits back, and later parts often attack twice in a row.
       if (h.hp > 0) await defend(h); if (h.hp > 0 && hp > 1 && h.i && Math.random() < (last ? .55 : .2) + (hp === HEARTS ? .3 : 0)) await defend(h, true);
     }
-    panel(false); drawBars(); await faint(h); drawBars(); if (!last) await giveFood(h.i ? 'cake' : 'meat', [h.x, h.y]);
+    panel(false); drawBars(); if (last || !B.solo) await faint(h); drawBars(); if (!last) await giveFood(h.i ? 'cake' : 'meat', [h.x, h.y]);
   }
   await clash();
   Sound.music(-1); Sound.roar(.6); $('bossbar').hidden = $('hud').hidden = true; setRage(false);
